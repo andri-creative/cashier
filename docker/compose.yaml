@@ -24,13 +24,21 @@ services:
     command: ["cashier", "migrate", "--force"]
     restart: "no"
 
+  seed:
+    <<: *app
+    command: ["cashier", "db:seed", "--force"]
+    restart: "no"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   app:
     <<: *app
     ports:
       - "${PORT:-8081}:8081"
     restart: unless-stopped
     depends_on:
-      migrate:
+      seed:
         condition: service_completed_successfully
 
   queue:
@@ -40,7 +48,7 @@ services:
     healthcheck:
       disable: true
     depends_on:
-      migrate:
+      seed:
         condition: service_completed_successfully
 
   scheduler:
@@ -50,7 +58,7 @@ services:
     healthcheck:
       disable: true
     depends_on:
-      migrate:
+      seed:
         condition: service_completed_successfully
 
 volumes:
