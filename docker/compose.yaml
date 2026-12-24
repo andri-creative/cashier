@@ -1,0 +1,57 @@
+x-app: &app
+  image: cashier
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Set APP_KEY using --env-file docker/.env}
+    APP_URL: ${APP_URL:-http://localhost:8081}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    DB_CONNECTION: sqlite
+    DATABASE_URL: sqlite:///app/storage/app/database.sqlite?mode=rwc&journal_mode=wal&busy_timeout=5000
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+  volumes:
+    - sqlite-data:/app/storage/app
+
+services:
+  migrate:
+    <<: *app
+    command: ["cashier", "migrate", "--force"]
+    restart: "no"
+
+  app:
+    <<: *app
+    ports:
+      - "${PORT:-8081}:8081"
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  queue:
+    <<: *app
+    command: ["cashier", "queue:work"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *app
+    command: ["cashier", "schedule:work"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  sqlite-data:

@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+.codex
+.cursor
+.idea
+.vscode
+target
+node_modules
+public/build
+public/hot
+storage/app/*.sqlite
+storage/app/*.sqlite-*
